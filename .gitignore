@@ -1,0 +1,17 @@
+# Live and simulation runtime data
+data/
+sim/data-*/
+sim/sim-plan-*.json
+
+# Atomic-write and lock artifacts
+*.tmp
+*.lock
+
+# Python runtime artifacts
+__pycache__/
+*.py[cod]
+
+# Local test evidence
+.coverage
+htmlcov/
+tests/_runtime/
