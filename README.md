@@ -161,9 +161,8 @@ a new run ID and isolated data directory rather than deleting evidence.
 
 ## Requirements and platform
 
-Windows-only (the ledger lock uses `msvcrt`); Python 3.8+ (a walrus
-operator in the test suite sets the floor, though everything else parses on
-3.6+). Standard library only — no dependencies to install.
+Windows-only (the ledger lock uses `msvcrt`); Python 3.10+ as stated above.
+Standard library only — no dependencies to install.
 
 ## License
 
