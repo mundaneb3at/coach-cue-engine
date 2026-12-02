@@ -7,11 +7,12 @@ other. There is no daemon, no bot, no database, and no late catch-up
 behavior — it runs on a five-minute Task Scheduler trigger, does one pass,
 and exits.
 
-## Delivery-semantics contract
+## What it does
 
 This is the actual product. Everything else in the repo exists to uphold it.
 
-- **At-most-once delivery.** A cue is sent zero or one times, never twice.
+- **At-most-once delivery.** A cue is sent zero or one times, never twice
+  (one assumption about 5xx replies is listed under [Limits](#limits)).
 - **Claim-is-durable.** Before any network call, the engine atomically
   claims the cue in a crash-safe, file-locked ledger. Once claimed, no other
   process (and no restarted instance of this one) can claim it again — so a
@@ -31,7 +32,48 @@ This is the actual product. Everything else in the repo exists to uphold it.
   repeats a wall-clock hour still produces two distinct, individually
   claimable instants instead of a collision.
 
-## Requirements and setup
+## Diagram
+
+One poll, from the trigger to the recorded outcome:
+
+```mermaid
+flowchart TD
+    task["Task Scheduler, every 5 minutes<br/>register-task.ps1"] --> run["run_once<br/>cue_engine.py"]
+    plan[("plans/day-plan-DATE.json")] --> load["load_plan<br/>coach_io.py"]
+    run --> load
+    load -->|invalid| stop["exit 2, nothing sent"]
+    load -->|valid| window{"evaluate_window<br/>cue_engine.py"}
+    window -->|early| wait["left for a later poll"]
+    window -->|expired| miss["record_miss<br/>coach_io.py"]
+    window -->|fresh| claim{"claim<br/>coach_io.py"}
+    claim -->|already in ledger| skip["skipped"]
+    claim -->|new claim| text["format_cue<br/>templates.py"]
+    text --> post["post_webhook<br/>discord_webhook.py"]
+    post -->|sent, miss or ambiguous| finish["finish_claim<br/>coach_io.py"]
+    finish --> ledger[("state/sent-DATE.json")]
+    miss --> ledger
+    claim -.->|written before any network call| ledger
+```
+
+What the ledger can say about one cue:
+
+```mermaid
+stateDiagram-v2
+    [*] --> claimed: fresh, claimed before the POST
+    [*] --> miss: window expired with no claim
+    claimed --> sent: Discord accepted
+    claimed --> miss: permanent error, retries used up, or no webhook set
+    claimed --> ambiguous: timeout or unexpected exception
+    sent --> [*]
+    miss --> [*]
+    ambiguous --> [*]
+```
+
+A crash after the claim leaves the cue at `claimed`. It is not sent again.
+
+## How to run it
+
+### Requirements and setup
 
 - Windows 11 with Python 3.10 or newer; standard library only.
 - A production Discord webhook and a separate test webhook.
@@ -50,7 +92,7 @@ Never paste a webhook URL into a plan, command, source file, test, log,
 screenshot, or commit. The engine reads the value only from the
 environment variable named by `--webhook-env`.
 
-## Day-plan schema
+### Day-plan schema
 
 Production plans live at `<data-dir>\plans\day-plan-YYYY-MM-DD.json`. The
 date is the local date of `cue_at`, not necessarily the later event time.
@@ -86,7 +128,7 @@ Runtime files are per cue-date:
 - `logs\coach-log-YYYY-MM-DD.log`: UTF-8 shared log guarded by a Windows
   file lock. CR, LF, and `|` are stripped from untrusted fields.
 
-## Commands
+### Commands
 
 One production-style poll from the project directory:
 
@@ -108,11 +150,21 @@ repetition, `StartWhenAvailable=false`, `IgnoreNew`, and a two-minute
 execution limit, then verifies those properties against the registered
 task. This script must not be run as part of an automated build or test.
 
-## Simulation gate
+## How it is checked
+
+```powershell
+python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+`tests/test_engine.py` is the suite. CI (`.github/workflows/ci.yml`) runs that command on
+`windows-latest` for every push and pull request. The suite does not show that a scheduled task
+is running; the simulation gate and `register-task.ps1 -Action Inspect` cover that.
+
+### Simulation gate
 
 Run this against the test webhook before ever registering the live task:
 
-1. Create a dedicated test Discord webhook and `setkey` it as
+1. Create a dedicated test Discord webhook and store it as
    `COACH_TEST_WEBHOOK_URL`; confirm the secret appears in no file or
    output.
 2. Generate a compressed-time run with
@@ -139,7 +191,19 @@ Run this against the test webhook before ever registering the live task:
 If a run ID already exists, the generator refuses to overwrite it — choose
 a new run ID and isolated data directory rather than deleting evidence.
 
-## Recovery and interpretation
+## Limits
+
+- Windows is the supported platform: scheduling uses Task Scheduler, and CI runs on Windows only.
+  The ledger lock uses `msvcrt`. `coach_io.py` has an `fcntl` fallback for other systems, which
+  CI does not cover.
+- Python 3.10 or newer. Standard library only, so there are no dependencies to install.
+- At-most-once assumes that a 5xx reply means Discord did not post the message. Those replies and
+  non-timeout network failures are retried (see below), so a message that was posted despite such
+  a failure could appear twice.
+- A cue can be missed. A crash after the claim, or a machine asleep past the window, is not made
+  up later.
+
+### Recovery and interpretation
 
 - Malformed UTF-8, invalid JSON, duplicate IDs, a wrong plan date, or
   unreadable state fails closed. Correct the source file; the engine never
@@ -159,10 +223,9 @@ a new run ID and isolated data directory rather than deleting evidence.
   enforced in Python. Inspect the next scheduled run and the ledger; do not
   weaken freshness or enable `StartWhenAvailable`.
 
-## Requirements and platform
+## For coding agents
 
-Windows-only (the ledger lock uses `msvcrt`); Python 3.10+ as stated above.
-Standard library only — no dependencies to install.
+See [AGENTS.md](AGENTS.md).
 
 ## License
 
