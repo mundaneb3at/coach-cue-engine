@@ -1,5 +1,11 @@
 # Coach Cue Engine
 
+<!-- mobile-diagram -->
+<p align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/diagram-mobile-dark.svg">
+  <img src="docs/diagram-mobile-light.svg" width="360" alt="Mock cue delivery">
+</picture></p>
+
 A short-lived Windows poller that sends scheduled reminders ("cues") to a
 Discord webhook, with a delivery contract designed so a duplicate send or a
 silently dropped reminder is structurally impossible to mistake for the
