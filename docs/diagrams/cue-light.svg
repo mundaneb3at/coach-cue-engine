@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="420" viewBox="0 0 600 420" role="img" aria-labelledby="title description">
+  <title id="title">Coach Cue Engine — Deduplicated Delivery</title>
+  <desc id="description">A scheduled cue is claimed by stable cue ID. A first claim delivers with a receipt; a repeat claim is skipped.</desc>
+  <rect width="600" height="420" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="300" y="40" fill="#0f1115" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" text-anchor="middle">Coach Cue Engine — Claim-Once Flow</text>
+  <rect x="200" y="52" width="200" height="3" rx="1.5" fill="#22d3ee"/>
+
+  <rect x="36" y="70" width="528" height="80" rx="12" fill="#ffffff" stroke="#0891b2" stroke-width="2"/>
+  <rect x="36" y="70" width="8" height="80" rx="4" fill="#22d3ee"/>
+  <text x="64" y="102" fill="#0f1115" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700">1. Scheduled Cue Arrives</text>
+  <text x="64" y="130" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="16">Worker picks up a reminder carrying a stable cue ID</text>
+
+  <path d="M300 150 V172" fill="none" stroke="#0891b2" stroke-width="3"/>
+  <path d="M292 168 L300 179 L308 168 Z" fill="#0891b2"/>
+
+  <rect x="36" y="180" width="528" height="80" rx="12" fill="#ffffff" stroke="#0891b2" stroke-width="2"/>
+  <rect x="36" y="180" width="8" height="80" rx="4" fill="#22d3ee"/>
+  <text x="64" y="212" fill="#0f1115" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="700">2. Claim by Cue ID</text>
+  <text x="64" y="240" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="16">Check receipt log before any message is sent</text>
+
+  <path d="M300 260 V278 H162 V294 M300 278 H438 V294" fill="none" stroke="#b45309" stroke-width="3"/>
+  <path d="M154 290 L162 301 L170 290 Z" fill="#0891b2"/>
+  <path d="M430 290 L438 301 L446 290 Z" fill="#b45309"/>
+
+  <rect x="36" y="302" width="252" height="90" rx="12" fill="#ffffff" stroke="#0891b2" stroke-width="2"/>
+  <rect x="36" y="302" width="8" height="90" rx="4" fill="#22d3ee"/>
+  <text x="60" y="338" fill="#0e7490" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">First: Deliver</text>
+  <text x="60" y="368" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="15">Send once + log receipt</text>
+
+  <rect x="312" y="302" width="252" height="90" rx="12" fill="#ffffff" stroke="#d97706" stroke-width="2"/>
+  <rect x="312" y="302" width="8" height="90" rx="4" fill="#fbbf24"/>
+  <text x="336" y="338" fill="#92400e" font-family="system-ui, -apple-system, sans-serif" font-size="19" font-weight="700">Repeat: Skip</text>
+  <text x="336" y="368" fill="#334155" font-family="system-ui, -apple-system, sans-serif" font-size="15">Leave send count at 1</text>
+</svg>
